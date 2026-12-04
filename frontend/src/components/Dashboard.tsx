@@ -9,6 +9,8 @@ import {
   Calendar,
   User as UserIcon,
   Pencil,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import type { BoardSummaryDTO, UserDTO } from '../types/ptm';
 
@@ -51,6 +53,7 @@ export function Dashboard({
   const [deleteTarget, setDeleteTarget] = useState<BoardSummaryDTO | null>(null);
   const [renameTarget, setRenameTarget] = useState<BoardSummaryDTO | null>(null);
   const [renameInput, setRenameInput] = useState('');
+  const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
 
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +80,37 @@ export function Dashboard({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Card / List View Toggle */}
+          <div className="inline-flex rounded-lg border border-[#D8E0EA] bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('card')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                viewMode === 'card'
+                  ? 'bg-[#13294B] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+              title="Card View"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-[#13294B] text-white'
+                  : 'text-[#475569] hover:text-[#0F172A]'
+              }`}
+              title="List View"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">List</span>
+            </button>
+          </div>
+
           {isAdmin && (
             <div className="inline-flex rounded-lg border border-[#D8E0EA] bg-white p-0.5">
               <button
@@ -134,6 +167,136 @@ export function Dashboard({
               Create New Kanban Board
             </button>
           )}
+        </div>
+      ) : viewMode === 'list' ? (
+        <div className="bg-white rounded-xl border border-[#D8E0EA] shadow-xs overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#D8E0EA] bg-[#F4F6F9] text-[11px] uppercase tracking-wider text-[#475569]">
+                <th className="py-3 px-4 font-bold">Project Board</th>
+                <th className="py-3 px-4 font-bold">Stages</th>
+                <th className="py-3 px-4 font-bold w-48">Progress</th>
+                <th className="py-3 px-4 font-bold">Created</th>
+                <th className="py-3 px-4 font-bold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {boards.map((board, index) => {
+                const donePct =
+                  board.totalCards > 0
+                    ? Math.round((board.doneCards / board.totalCards) * 100)
+                    : 0;
+                const inProgPct =
+                  board.totalCards > 0
+                    ? Math.round((board.inProgressCards / board.totalCards) * 100)
+                    : 0;
+                const dotColor = BOARD_CARD_PALETTE[index % BOARD_CARD_PALETTE.length].split(' ')[0];
+
+                return (
+                  <tr
+                    key={board.id}
+                    onClick={() => onOpenBoard(board.id)}
+                    className="hover:bg-sky-50/40 cursor-pointer transition-colors"
+                  >
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`w-3 h-3 rounded-full border border-slate-300 shrink-0 ${dotColor}`}
+                        />
+                        <div>
+                          <div className="font-bold text-[#0F172A] hover:text-[#0072CE]">
+                            {board.title}
+                          </div>
+                          {board.description && (
+                            <div className="text-xs text-[#475569] line-clamp-1">
+                              {board.description}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {board.columns.map((col) => (
+                          <span
+                            key={col.id}
+                            className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F4F6F9] text-[#475569] border border-[#D8E0EA]"
+                          >
+                            {col.title}: <strong className="text-[#0F172A]">{col.cardCount}</strong>
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
+                        <span className="text-[#475569]">
+                          {board.doneCards}/{board.totalCards} Done
+                        </span>
+                        <span className="text-[#13294B] tabular-nums">{donePct}%</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-[#E9EEF5] rounded-full overflow-hidden flex">
+                        <div
+                          className="bg-emerald-600 h-full transition-all"
+                          style={{ width: `${donePct}%` }}
+                        />
+                        <div
+                          className="bg-[#0072CE] h-full transition-all"
+                          style={{ width: `${inProgPct}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-[#475569] whitespace-nowrap">
+                      <div>{board.createdBy.role === 'ADMIN' ? 'Admin' : 'Staff User'}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {new Date(board.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </div>
+                    </td>
+                    <td
+                      className="py-3.5 px-4 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => {
+                            setRenameTarget(board);
+                            setRenameInput(board.title);
+                          }}
+                          className="p-1.5 rounded text-slate-500 hover:text-[#0072CE] hover:bg-sky-50"
+                          title="Rename Board"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => onArchiveBoard(board.id, !board.isArchived)}
+                            className="p-1.5 rounded text-slate-500 hover:text-[#13294B] hover:bg-slate-100"
+                            title={board.isArchived ? 'Restore Board' : 'Archive Board'}
+                          >
+                            {board.isArchived ? (
+                              <ArchiveRestore className="w-3.5 h-3.5" />
+                            ) : (
+                              <Archive className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setDeleteTarget(board)}
+                          className="p-1.5 rounded text-slate-500 hover:text-[#C8102E] hover:bg-red-50"
+                          title="Delete Board"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
