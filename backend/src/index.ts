@@ -8,6 +8,7 @@ import institutionsRouter from './routes/institutions';
 import boardsRouter from './routes/boards';
 import columnsRouter from './routes/columns';
 import cardsRouter from './routes/cards';
+import { ensureSeeded } from './utils/autoSeed';
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -34,6 +35,12 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: message });
 });
 
-app.listen(PORT, () => {
-  console.log(`PadhiOrugallu Task Manager (PTM) API listening on http://localhost:${PORT}`);
-});
+ensureSeeded()
+  .catch((err) => {
+    console.error('Auto-seed error:', err);
+  })
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`PadhiOrugallu Task Manager (PTM) API listening on http://localhost:${PORT}`);
+    });
+  });
