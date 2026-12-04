@@ -64,7 +64,7 @@ export function TaskCard({ card, onClick, isOverlay = false }: TaskCardProps) {
           {...attributes}
           {...listeners}
           onClick={(e) => e.stopPropagation()}
-          className="p-1 -mr-1 rounded text-slate-400 hover:text-[#13294B] hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0"
+          className="p-1.5 -mr-1 rounded text-slate-400 hover:text-[#13294B] hover:bg-slate-100 cursor-grab active:cursor-grabbing shrink-0 touch-none"
           aria-label="Drag card"
         >
           <GripVertical className="w-3.5 h-3.5" />
