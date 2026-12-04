@@ -245,7 +245,7 @@ router.patch('/:id', async (req, res, next) => {
   }
 });
 
-router.delete('/:id', requireAdmin, async (req, res, next) => {
+router.delete('/:id', async (req, res, next) => {
   try {
     const boardId = String(req.params.id);
     const board = await prisma.board.findUnique({ where: { id: boardId } });
