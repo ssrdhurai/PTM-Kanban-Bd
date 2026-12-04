@@ -78,7 +78,7 @@ export function TaskCard({ card, onClick, isOverlay = false }: TaskCardProps) {
       {card.anoCtName && (
         <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#475569]">
           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className="truncate">ANO/CT: {card.anoCtName}</span>
+          <span className="truncate">{card.anoCtName}</span>
         </div>
       )}
 
