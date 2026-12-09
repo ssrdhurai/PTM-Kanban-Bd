@@ -13,6 +13,7 @@ import type {
 } from '../types/ptm';
 
 const TOKEN_STORAGE_KEY = 'ptm_jwt_token';
+const USER_STORAGE_KEY = 'ptm_cached_user';
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -24,6 +25,27 @@ export function setStoredToken(token: string | null) {
   } else {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
   }
+}
+
+export function getStoredUser(): UserDTO | null {
+  try {
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as UserDTO) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: UserDTO | null) {
+  if (user) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_STORAGE_KEY);
+  }
+}
+
+export function wakeBackend(): void {
+  fetch('/api/health').catch(() => {});
 }
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {

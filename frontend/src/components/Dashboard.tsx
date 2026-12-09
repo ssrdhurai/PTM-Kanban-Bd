@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Plus,
   MoreVertical,
@@ -54,6 +54,16 @@ export function Dashboard({
   const [renameTarget, setRenameTarget] = useState<BoardSummaryDTO | null>(null);
   const [renameInput, setRenameInput] = useState('');
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
+  const [slowLoad, setSlowLoad] = useState(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setSlowLoad(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowLoad(true), 2500);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   const handleRenameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,8 +154,15 @@ export function Dashboard({
 
       {/* Board Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-[#475569]">
-          Loading 10T Battalion boards...
+        <div className="py-16 text-center space-y-2">
+          <div className="text-sm font-medium text-[#475569]">
+            Loading 10T Battalion boards...
+          </div>
+          {slowLoad && (
+            <div className="text-xs text-[#B46A28] font-medium">
+              Waking up the 10T server — first load after idle may take ~30 seconds.
+            </div>
+          )}
         </div>
       ) : boards.length === 0 ? (
         <div className="bg-white border border-dashed border-[#D8E0EA] rounded-xl p-12 text-center max-w-lg mx-auto my-8">

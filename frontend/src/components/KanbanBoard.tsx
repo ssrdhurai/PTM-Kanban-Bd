@@ -12,7 +12,6 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import * as XLSX from 'xlsx';
 import {
   ArrowLeft,
   Download,
@@ -229,7 +228,8 @@ export function KanbanBoard({
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import('xlsx');
     const colMap = new Map(board.columns.map((c) => [c.id, c.title]));
     const rows = board.cards
       .slice()

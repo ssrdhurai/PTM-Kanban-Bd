@@ -1,0 +1,17 @@
+{
+  "name": "PadhiOrugallu Task Manager (PTM)",
+  "short_name": "PTM 10T",
+  "description": "10 Telangana Battalion (10T) NCC Kanban Task Manager",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13294B",
+  "theme_color": "#13294B",
+  "icons": [
+    {
+      "src": "/assets/10t-logo.jpeg",
+      "sizes": "445x688",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

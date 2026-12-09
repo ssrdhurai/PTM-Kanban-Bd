@@ -1,17 +1,33 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, getStoredToken, setStoredToken } from './api/client';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import {
+  api,
+  getStoredToken,
+  getStoredUser,
+  setStoredToken,
+  setStoredUser,
+  wakeBackend,
+} from './api/client';
 import type { BoardFullStateDTO, BoardSummaryDTO, PopulateMode, UserDTO } from './types/ptm';
 import { Navbar } from './components/Navbar';
 import { Dashboard } from './components/Dashboard';
-import { KanbanBoard } from './components/KanbanBoard';
 import { CreateBoardModal } from './components/CreateBoardModal';
-import { MasterDataDrawer } from './components/MasterDataDrawer';
 import { LoginPage } from './components/LoginPage';
 import { ToastContainer, type ToastItem } from './components/Toast';
 
+const KanbanBoard = lazy(() =>
+  import('./components/KanbanBoard').then((m) => ({ default: m.KanbanBoard }))
+);
+const MasterDataDrawer = lazy(() =>
+  import('./components/MasterDataDrawer').then((m) => ({ default: m.MasterDataDrawer }))
+);
+
 export function App() {
-  const [currentUser, setCurrentUser] = useState<UserDTO | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [currentUser, setCurrentUser] = useState<UserDTO | null>(() =>
+    getStoredToken() ? getStoredUser() : null
+  );
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(
+    () => Boolean(getStoredToken()) && !getStoredUser()
+  );
   const [boards, setBoards] = useState<BoardSummaryDTO[]>([]);
   const [loadingBoards, setLoadingBoards] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -60,6 +76,7 @@ export function App() {
   useEffect(() => {
     const token = getStoredToken();
     if (!token) {
+      wakeBackend();
       setCheckingAuth(false);
       return;
     }
@@ -67,9 +84,20 @@ export function App() {
       .getMe()
       .then((user) => {
         setCurrentUser(user);
+        setStoredUser(user);
       })
-      .catch(() => {
-        setStoredToken(null);
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : '';
+        if (
+          msg.includes('401') ||
+          msg.toLowerCase().includes('token') ||
+          msg.toLowerCase().includes('inactive') ||
+          msg.toLowerCase().includes('authentication')
+        ) {
+          setStoredToken(null);
+          setStoredUser(null);
+          setCurrentUser(null);
+        }
       })
       .finally(() => {
         setCheckingAuth(false);
@@ -85,6 +113,7 @@ export function App() {
 
   const handleLoginSuccess = (token: string, user: UserDTO) => {
     setStoredToken(token);
+    setStoredUser(user);
     setCurrentUser(user);
     setActiveBoard(null);
     setShowArchived(false);
@@ -93,6 +122,7 @@ export function App() {
 
   const handleLogout = () => {
     setStoredToken(null);
+    setStoredUser(null);
     setCurrentUser(null);
     setActiveBoard(null);
     setBoards([]);
@@ -158,8 +188,11 @@ export function App() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen bg-[#13294B] text-white flex items-center justify-center text-sm font-semibold">
-        Verifying 10T Battalion session...
+      <div className="min-h-screen bg-[#13294B] text-white flex flex-col items-center justify-center gap-2 p-4 text-center">
+        <div className="text-sm font-semibold">Connecting to 10T Battalion PTM...</div>
+        <div className="text-xs text-amber-200/80">
+          First load may take a few seconds while the server wakes up.
+        </div>
       </div>
     );
   }
@@ -190,19 +223,27 @@ export function App() {
       />
 
       {activeBoard ? (
-        <KanbanBoard
-          board={activeBoard}
-          onBack={() => {
-            setActiveBoard(null);
-            loadBoards(showArchived);
-          }}
-          onRefreshBoard={async () => {
-            const refreshed = await api.getBoard(activeBoard.id);
-            setActiveBoard(refreshed);
-          }}
-          onBoardChange={(updated) => setActiveBoard(updated)}
-          onNotify={notify}
-        />
+        <Suspense
+          fallback={
+            <div className="py-16 text-center text-sm text-[#475569]">
+              Loading Kanban workspace...
+            </div>
+          }
+        >
+          <KanbanBoard
+            board={activeBoard}
+            onBack={() => {
+              setActiveBoard(null);
+              loadBoards(showArchived);
+            }}
+            onRefreshBoard={async () => {
+              const refreshed = await api.getBoard(activeBoard.id);
+              setActiveBoard(refreshed);
+            }}
+            onBoardChange={(updated) => setActiveBoard(updated)}
+            onNotify={notify}
+          />
+        </Suspense>
       ) : (
         <Dashboard
           boards={boards}
@@ -228,15 +269,19 @@ export function App() {
         institutionCounts={instCounts}
       />
 
-      <MasterDataDrawer
-        isOpen={adminDrawerOpen}
-        currentUser={currentUser}
-        onClose={() => {
-          setAdminDrawerOpen(false);
-          loadInstitutionCounts();
-        }}
-        onNotify={notify}
-      />
+      {adminDrawerOpen && (
+        <Suspense fallback={null}>
+          <MasterDataDrawer
+            isOpen={adminDrawerOpen}
+            currentUser={currentUser}
+            onClose={() => {
+              setAdminDrawerOpen(false);
+              loadInstitutionCounts();
+            }}
+            onNotify={notify}
+          />
+        </Suspense>
+      )}
 
       <ToastContainer
         toasts={toasts}
